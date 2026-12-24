@@ -1,0 +1,23 @@
+# Agent skills
+
+Agent skills I build and use for software development and everyday work. Each one is a folder with a `SKILL.md` and everything it needs, so you can install only the ones you want.
+
+| Skill | What it does |
+|---|---|
+| [brand-deck](skills/brand-deck) | Builds a slide deck as a single HTML file, in your brand, with dark and light themes |
+
+## Install
+
+For Claude Code, clone the repo and copy the skill you want into your skills folder:
+
+```bash
+git clone https://github.com/lbartroli/agent-skills.git
+mkdir -p ~/.claude/skills
+cp -r agent-skills/skills/brand-deck ~/.claude/skills/
+```
+
+Other agents that read `SKILL.md` files can use them too. Point them at the skill's folder.
+
+## License
+
+[MIT](LICENSE), by Lucas Bartroli. If you copy, modify or redistribute a skill, keep the copyright and license notice.

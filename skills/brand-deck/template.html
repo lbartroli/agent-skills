@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Deck title</title>
+
+<!-- BRAND:START
+     The only part of this file that changes from one brand to another.
+     Copy this whole block between decks to carry a brand over. -->
+<!-- Web fonts, if the brand has any: the <link> tags go here. -->
+<style id="brand-tokens">
+  :root {
+    --font-display: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-body: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  html[data-theme="dark"] {
+    --bg-deep: #121417;       /* page background */
+    --bg-card: #1c2025;       /* cards, diagram boxes */
+    --bg-elevated: #2a3037;   /* progress track, pills */
+    --text: #f3f5f7;          /* headings and body */
+    --muted: #bcc4cd;         /* secondary paragraphs */
+    --muted-dim: #98a2ad;     /* counter, footer, footnotes */
+    --accent: #a9bdd3;        /* links, tags, card titles, focus ring */
+    --accent-2: #b9b3a6;      /* finished items, second diagram color */
+    --highlight: #e6e9ed;     /* deck name, step numbers, active dot */
+  }
+  html[data-theme="light"] {
+    --bg-deep: #eceff2;
+    --bg-card: #ffffff;
+    --bg-elevated: #dce1e6;
+    --text: #15191d;
+    --muted: #434c56;
+    --muted-dim: #56606b;
+    --accent: #3d5670;
+    --accent-2: #6a6253;
+    --highlight: #20262d;
+  }
+</style>
+<template id="brand-logo"><!-- One <svg> or <img alt="">. Leave empty to show the brand name as text. --></template>
+<script id="brand-data" type="application/json">
+{
+  "id": "sample-brand",
+  "name": "Brand name",
+  "url": "",
+  "defaultTheme": "dark",
+  "lang": "en",
+  "labels": {
+    "toLight": "Switch to light theme",
+    "toDark": "Switch to dark theme",
+    "slide": "Slide",
+    "hint": "← → Home and End move between slides"
+  }
+}
+</script>
+<!-- BRAND:END -->
+
+<script id="deck-early">
+/* Runs before first paint so the saved theme never flashes. */
+(function () {
+  var root = document.documentElement, brand = {}, saved = null;
+  try { brand = JSON.parse(document.getElementById("brand-data").textContent); } catch (e) { console.error("brand-data is not valid JSON", e); }
+  try { saved = localStorage.getItem("deck-theme:" + brand.id); } catch (e) { /* storage blocked: use the default */ }
+  var theme = saved === "dark" || saved === "light" ? saved : brand.defaultTheme;
+  root.setAttribute("data-theme", theme === "light" ? "light" : "dark");
+  if (brand.lang) root.lang = brand.lang;
+})();
+</script>
+
+<style id="deck-engine">
+/* Everything here reads the brand tokens. No literal colors below this line. */
+:root {
+  --slide-pad: clamp(1.5rem, 4vw, 3.5rem);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+html {
+  --border: color-mix(in srgb, var(--accent) 24%, transparent);
+  --accent-dim: color-mix(in srgb, var(--accent) 16%, transparent);
+  --grid: color-mix(in srgb, var(--accent) 6.5%, transparent);
+  --glow: color-mix(in srgb, var(--accent) 9%, transparent);
+  --shadow: color-mix(in srgb, var(--text) 14%, transparent);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --chrome: color-mix(in srgb, var(--bg-deep) 94%, transparent);
+  --shadow: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --chrome: color-mix(in srgb, var(--bg-card) 94%, transparent);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; min-height: 100%; background: var(--bg-deep); color: var(--text);
+  font-family: var(--font-body); line-height: 1.5; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
+
+/* Atmosphere: a quiet grid and a soft light from the top */
+body::before, body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+body::before {
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+body::after { background: radial-gradient(ellipse 85% 65% at 50% 0%, var(--glow), transparent 55%); }
+
+/* Shell */
+.deck-shell { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.deck-header {
+  position: sticky; top: 0; z-index: 10;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem;
+  padding: 0.65rem var(--slide-pad); background: var(--chrome); border-bottom: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.brand { display: flex; align-items: center; gap: 0.65rem; min-width: 0; max-width: 100%; justify-self: start; color: inherit; text-decoration: none; }
+.brand-logo { display: flex; align-items: center; min-width: 0; flex: none; max-width: 100%; }
+.brand-logo img, .brand-logo svg { display: block; height: 32px; width: auto; max-width: 100%; object-fit: contain; object-position: left; }
+.wordmark { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-divider { width: 1px; align-self: stretch; background: var(--border); }
+.brand-text { font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; letter-spacing: 0.02em; color: var(--highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-theme="dark"] .on-light, html[data-theme="light"] .on-dark { display: none !important; }
+
+.header-center { display: flex; align-items: center; gap: 0.75rem; justify-self: center; min-width: 0; }
+.progress-wrap { width: min(420px, 36vw); height: 6px; border-radius: 999px; background: var(--bg-elevated); overflow: hidden; border: 1px solid var(--border); }
+#progressBar { height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, var(--highlight), var(--accent)); transition: width 0.45s var(--ease); }
+#slideCounter { font-family: var(--font-display); font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted-dim); white-space: nowrap; }
+.header-actions { justify-self: end; display: flex; align-items: center; }
+
+.theme-toggle {
+  width: 44px; height: 44px; padding: 0; display: grid; place-items: center; cursor: pointer;
+  color: var(--text); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px;
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+.theme-toggle:hover { transform: translateY(-2px); box-shadow: 0 6px 20px var(--shadow); }
+.theme-toggle-icons { display: grid; place-items: center; }
+.theme-toggle-icons svg {
+  grid-area: 1 / 1; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+  opacity: 0; transform: rotate(-12deg) scale(0.85); transition: opacity 0.38s var(--ease), transform 0.38s var(--ease);
+}
+html[data-theme="dark"] .icon-moon, html[data-theme="light"] .icon-sun { opacity: 1; transform: none; }
+
+/* Sticky, not fixed: it stays in view and can never cover the end of a long slide */
+.deck-footer {
+  position: sticky; bottom: 0; z-index: 10;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.75rem;
+  padding: 0.65rem var(--slide-pad); background: var(--chrome); border-top: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.nav-hint { margin: 0; font-size: 0.78rem; color: var(--muted-dim); }
+.footer-version { text-align: right; }
+#dots { display: flex; flex-wrap: wrap; justify-content: center; }
+.dot { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.dot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--bg-elevated); box-shadow: 0 0 0 1px var(--muted-dim); transition: transform 0.28s var(--ease), background 0.28s var(--ease); }
+.dot:hover::before { transform: scale(1.15); }
+.dot.active::before { background: var(--highlight); box-shadow: 0 0 0 2px color-mix(in srgb, var(--highlight) 35%, transparent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Slides */
+main#deckMain { flex: 1; display: flex; flex-direction: column; padding: clamp(1rem, 3vw, 2rem) var(--slide-pad); }
+.slide { display: none; flex-direction: column; justify-content: center; gap: 1.25rem; flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; animation: slideIn 0.5s var(--ease); }
+.slide.active { display: flex; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.slide h1, .slide h2 { font-family: var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+.slide h1 { font-size: clamp(1.85rem, 4.5vw, 2.75rem); font-weight: 700; line-height: 1.15; margin: 0; }
+.slide h2 { font-size: clamp(1.35rem, 3vw, 1.85rem); font-weight: 600; line-height: 1.2; margin: 0 0 0.25rem; }
+.slide a { color: var(--accent); }
+
+.lede { margin: 0; color: var(--muted); font-size: 1.02rem; max-width: 65ch; }
+.title-slide .lede { font-size: 1.1rem; max-width: 42rem; }
+.footnote { margin: 0; font-size: 0.85rem; color: var(--muted-dim); max-width: 42rem; }
+.slide-refs { margin: 0; font-size: 0.88rem; color: var(--muted); }
+.tag {
+  align-self: flex-start; width: fit-content; max-width: 100%; padding: 0.42em 1em 0.38em; border-radius: 999px;
+  font-family: var(--font-display); font-size: clamp(0.8rem, 1.15vw, 0.98rem); font-weight: 600; letter-spacing: 0.07em; line-height: 1.2; text-transform: uppercase;
+  color: var(--accent); background: var(--accent-dim); border: 1px solid var(--border);
+}
+
+.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.15rem; }
+.card strong { color: var(--accent); font-weight: 600; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 0.85rem; }
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1.25rem; align-items: start; }
+ul.plain { margin: 0; padding-left: 1.2rem; color: var(--muted); }
+ul.plain li + li { margin-top: 0.45rem; }
+
+.stack-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.pill { font-size: 0.8rem; padding: 0.35rem 0.65rem; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border); color: var(--muted); }
+.pill.done { border-color: color-mix(in srgb, var(--accent-2) 50%, transparent); color: var(--accent-2); }
+.pill.partial { border-color: color-mix(in srgb, var(--accent) 50%, transparent); color: var(--accent); }
+
+.phase-list { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.phase-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; padding: 0.5rem 0.9rem; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border); }
+.phase-num { font-family: var(--font-display); font-weight: 700; font-size: 0.9rem; min-width: 1.5rem; color: var(--highlight); }
+.phase-item strong { display: block; font-size: 0.92rem; line-height: 1.25; }
+.phase-item span:not(.pill):not(.phase-num) { color: var(--muted); font-size: 0.82rem; line-height: 1.3; }
+
+.demo-path { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.35rem; margin: 0.5rem 0 0; max-width: 48rem; }
+.demo-path span { font-family: var(--font-display); font-size: clamp(0.85rem, 1.4vw, 1rem); font-weight: 600; padding: 0.4rem 0.75rem; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border); }
+.demo-path .sep { color: var(--muted-dim); font-weight: 500; padding: 0; background: none; border: 0; }
+
+.slide-scroll { max-height: min(60vh, 520px); overflow-y: auto; padding-right: 0.35rem; }
+.mono-block { margin: 0; padding: 0.85rem 1rem; overflow-x: auto; font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; font-size: 0.78rem; line-height: 1.45; color: var(--muted); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; }
+
+/* Diagrams. Every closed shape gets a fill from here, because an SVG shape
+   without one is painted black and hides its own label in the light theme. */
+.diagram-wrap { padding: 1rem; overflow-x: auto; background: color-mix(in srgb, var(--bg-card) 72%, transparent); border: 1px solid var(--border); border-radius: 12px; }
+.diagram { display: block; width: 100%; height: auto; }
+.diagram-wrap > .diagram { min-width: 46rem; }
+.diagram :is(rect, circle, ellipse, polygon) { fill: var(--bg-card); stroke: var(--border); stroke-width: 1.5; }
+.diagram :is(path, line, polyline) { fill: none; stroke: var(--muted-dim); stroke-width: 2; }
+.diagram text { fill: var(--text); font-family: var(--font-body); font-weight: 600; font-size: 18px; text-anchor: middle; }
+.diagram text.sub { fill: var(--muted); font-weight: 400; font-size: 15px; }
+.diagram :is(rect, circle, ellipse, polygon).node-a { fill: color-mix(in srgb, var(--accent) 16%, var(--bg-card)); stroke: var(--accent); }
+.diagram :is(rect, circle, ellipse, polygon).node-b { fill: color-mix(in srgb, var(--accent-2) 16%, var(--bg-card)); stroke: var(--accent-2); }
+.diagram :is(rect, circle, ellipse, polygon).node-c { fill: color-mix(in srgb, var(--highlight) 14%, var(--bg-card)); stroke: var(--highlight); }
+.diagram marker path { fill: var(--muted-dim); stroke: none; }
+
+@media (max-width: 720px) {
+  .deck-header { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.6rem; }
+  .brand-divider, .brand-text { display: none; }
+  .progress-wrap { width: 18vw; }
+  .deck-footer { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; padding-block: 0.4rem; }
+  .nav-hint:not(.footer-version) { display: none; }
+  .footer-version { text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide { animation: none; }
+  #progressBar, .dot::before, .theme-toggle, .theme-toggle-icons svg { transition: none; }
+  .theme-toggle:hover, .theme-toggle-icons svg, .dot:hover::before { transform: none; }
+  .theme-toggle:hover { box-shadow: none; }
+}
+@media (prefers-contrast: more) {
+  html[data-theme="dark"], html[data-theme="light"] {
+    --muted: var(--text); --muted-dim: var(--text); --grid: transparent; --glow: transparent;
+    --border: color-mix(in srgb, var(--text) 60%, transparent);
+  }
+}
+</style>
+<!-- Styles only this deck needs go in a <style id="deck-extra"> here. -->
+</head>
+<body>
+<div class="deck-shell">
+  <header class="deck-header">
+    <a class="brand">
+      <span class="brand-logo"></span>
+      <span class="brand-divider" aria-hidden="true"></span>
+      <span class="brand-text">Deck name</span>
+    </a>
+    <div class="header-center">
+      <div class="progress-wrap" aria-hidden="true"><div id="progressBar"></div></div>
+      <div id="slideCounter" aria-live="polite"></div>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="themeToggle" class="theme-toggle">
+        <span class="theme-toggle-icons" aria-hidden="true">
+          <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <main id="deckMain">
+    <!-- Only <section class="slide"> elements go here. The first one, and no other, starts "active".
+         data-sample marks filler: drop the attribute once a slide holds real content. -->
+
+    <section class="slide title-slide active" data-sample>
+      <span class="tag">Topic</span>
+      <h1>Say what this deck is about</h1>
+      <p class="lede">One or two sentences on what the audience will know or decide by the end.</p>
+    </section>
+
+    <section class="slide" data-sample>
+      <span class="tag">Cards</span>
+      <h2>Three things side by side</h2>
+      <div class="card-grid">
+        <div class="card"><strong>First thing</strong><br>Cards suit items the audience compares.</div>
+        <div class="card"><strong>Second thing</strong><br>Two to four fit on one slide.</div>
+        <div class="card"><strong>Third thing</strong><br>With more than four, split the slide.</div>
+      </div>
+      <p class="footnote">A footnote holds a source, a date or a caveat.</p>
+    </section>
+
+    <section class="slide" data-sample>
+      <span class="tag">Contrast</span>
+      <h2>Two columns for before and after</h2>
+      <div class="two-col">
+        <div class="card"><strong>Before</strong><ul class="plain"><li>What happens today</li><li>What it costs</li></ul></div>
+        <div class="card"><strong>After</strong><ul class="plain"><li>What changes</li><li>What stays the same</li></ul></div>
+      </div>
+      <div class="stack-pills"><span class="pill">Pills list</span><span class="pill">short names</span><span class="pill">such as tools</span></div>
+    </section>
+
+    <section class="slide" data-sample>
+      <span class="tag">Progress</span>
+      <h2>Steps with a status</h2>
+      <ol class="phase-list">
+        <li class="phase-item"><span class="phase-num">1</span><div><strong>First step</strong><span>What it delivered</span></div><span class="pill done">Done</span></li>
+        <li class="phase-item"><span class="phase-num">2</span><div><strong>Second step</strong><span>What is under way</span></div><span class="pill partial">In progress</span></li>
+        <li class="phase-item"><span class="phase-num">3</span><div><strong>Third step</strong><span>What comes later</span></div><span class="pill">Next</span></li>
+      </ol>
+    </section>
+
+    <section class="slide" data-sample>
+      <span class="tag">Diagram</span>
+      <h2>A diagram that follows the theme</h2>
+      <div class="diagram-wrap" tabindex="0" role="group" aria-label="Diagram">
+        <svg class="diagram" viewBox="0 0 960 220" role="img" aria-label="Input goes to a process, which produces an output">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+          <rect class="node-a" x="20" y="60" width="240" height="100" rx="10"/><text x="140" y="106">Input</text><text class="sub" x="140" y="132">where it starts</text>
+          <path d="M260 110H354" marker-end="url(#arrow)"/>
+          <rect class="node-b" x="360" y="60" width="240" height="100" rx="10"/><text x="480" y="106">Process</text><text class="sub" x="480" y="132">what happens</text>
+          <path d="M600 110H694" marker-end="url(#arrow)"/>
+          <rect class="node-c" x="700" y="60" width="240" height="100" rx="10"/><text x="820" y="106">Output</text><text class="sub" x="820" y="132">what comes out</text>
+        </svg>
+      </div>
+      <p class="slide-refs">References or links to read more go here.</p>
+    </section>
+
+    <section class="slide" data-sample>
+      <span class="tag">Code</span>
+      <h2>A command or a file excerpt</h2>
+<pre class="mono-block" tabindex="0">first line of the excerpt
+second line of the excerpt</pre>
+    </section>
+
+    <section class="slide title-slide" data-sample>
+      <span class="tag">Close</span>
+      <h1>Say what happens next</h1>
+      <div class="demo-path">
+        <span>First stop</span><span class="sep" aria-hidden="true">→</span><span>Second stop</span><span class="sep" aria-hidden="true">→</span><span>Third stop</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="deck-footer">
+    <p class="nav-hint" data-label="hint"></p>
+    <nav id="dots"></nav>
+    <p class="nav-hint footer-version">Version 1</p>
+  </footer>
+</div>
+
+<script id="deck-script">
+(function () {
+  var root = document.documentElement;
+  var $ = function (selector) { return document.querySelector(selector); };
+  var brand = {};
+  try { brand = JSON.parse($("#brand-data").textContent); } catch (e) { /* reported by deck-early */ }
+  var labels = brand.labels || {};
+
+  /* Brand: logo or wordmark, home link, interface words */
+  var home = $(".brand"), logo = $(".brand-logo"), art = $("#brand-logo").content;
+  if (art.firstElementChild) {
+    logo.appendChild(art.cloneNode(true));
+    logo.setAttribute("role", "img");
+    logo.setAttribute("aria-label", brand.name || "");
+  } else {
+    var mark = document.createElement("span");
+    mark.className = "wordmark";
+    mark.textContent = brand.name || "";
+    logo.appendChild(mark);
+  }
+  if (/^https?:\/\//.test(brand.url || "")) {
+    home.href = brand.url;
+    home.target = "_blank";
+    home.rel = "noopener noreferrer";
+  }
+  document.querySelectorAll("[data-label]").forEach(function (el) { el.textContent = labels[el.dataset.label] || ""; });
+
+  /* Theme: CSS alone decides which icon shows */
+  var toggle = $("#themeToggle");
+  function nameToggle() {
+    var text = (root.getAttribute("data-theme") === "dark" ? labels.toLight : labels.toDark) || "Theme";
+    toggle.setAttribute("aria-label", text);
+    toggle.title = text;
+  }
+  toggle.addEventListener("click", function () {
+    var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("deck-theme:" + brand.id, next); } catch (e) { /* storage blocked: lasts until reload */ }
+    nameToggle();
+  });
+  nameToggle();
+
+  /* Navigation: keys, dots, swipes and the hash all go through go() */
+  var slides = Array.prototype.slice.call(document.querySelectorAll("#deckMain > .slide"));
+  var dots = slides.map(function (_, i) {
+    var dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "dot";
+    dot.setAttribute("aria-label", (labels.slide || "") + " " + (i + 1));
+    dot.addEventListener("click", function () { go(i); });
+    $("#dots").appendChild(dot);
+    return dot;
+  });
+  var current = -1;
+
+  function go(index) {
+    var next = Math.max(0, Math.min(slides.length - 1, index));
+    if (next !== current) {
+      current = next;
+      slides.forEach(function (slide, i) {
+        slide.classList.toggle("active", i === next);
+        dots[i].classList.toggle("active", i === next);
+        if (i === next) dots[i].setAttribute("aria-current", "true");
+        else dots[i].removeAttribute("aria-current");
+      });
+      $("#progressBar").style.width = ((next + 1) / slides.length) * 100 + "%";
+      $("#slideCounter").textContent = (next + 1) + " / " + slides.length;
+      root.scrollTop = 0;
+    }
+    /* replaceState keeps the link shareable without filling the history */
+    try { history.replaceState(null, "", "#" + (next + 1)); } catch (e) { /* some embedded previews refuse it */ }
+  }
+
+  function parseHash() {
+    var match = /^#(?:slide[-_])?(\d+)$/i.exec(location.hash);
+    var n = match ? Number(match[1]) : 0;
+    return n >= 1 && n <= slides.length ? n - 1 : null;
+  }
+  window.addEventListener("hashchange", function () {
+    var i = parseHash();
+    if (i !== null) go(i);
+  });
+
+  /* A wide diagram or code block keeps the sideways keys and swipes for itself */
+  function scrollsSideways(target) {
+    var box = target.closest(".diagram-wrap, .mono-block");
+    return !!box && box.scrollWidth > box.clientWidth;
+  }
+
+  document.addEventListener("keydown", function (event) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target.closest("input, textarea, select, [contenteditable]")) return;
+    var key = event.key, to = null;
+    if ((key === "ArrowRight" || key === "ArrowLeft") && scrollsSideways(event.target)) return;
+    if (key === "ArrowRight" || key === "PageDown") to = current + 1;
+    else if (key === "ArrowLeft" || key === "PageUp") to = current - 1;
+    else if (key === "Home") to = 0;
+    else if (key === "End") to = slides.length - 1;
+    if (to === null) return;
+    event.preventDefault();
+    go(to);
+  });
+
+  var touch = null, main = $("#deckMain");
+  main.addEventListener("touchstart", function (event) {
+    var t = event.touches[0];
+    touch = event.touches.length === 1 && !scrollsSideways(event.target) ? { x: t.clientX, y: t.clientY } : null;
+  }, { passive: true });
+  main.addEventListener("touchend", function (event) {
+    if (!touch) return;
+    var t = event.changedTouches[0], dx = t.clientX - touch.x, dy = t.clientY - touch.y;
+    touch = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) go(current + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+
+  go(parseHash() || 0);
+})();
+</script>
+</body>
+</html>

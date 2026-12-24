@@ -5,6 +5,7 @@ Agent skills I build and use for software development and everyday work. Each on
 | Skill | What it does |
 |---|---|
 | [brand-deck](skills/brand-deck) | Builds a slide deck as a single HTML file, in your brand, with dark and light themes |
+| [plan-and-stop](skills/plan-and-stop) | Plans a code change without making it: reproduces the bug, asks you closed questions, then writes a plan for another session to implement |
 
 ## Install
 

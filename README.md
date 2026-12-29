@@ -5,7 +5,10 @@ Agent skills I build and use for software development and everyday work. Each on
 | Skill | What it does |
 |---|---|
 | [brand-deck](skills/brand-deck) | Builds a slide deck as a single HTML file, in your brand, with dark and light themes |
+| [design-principles](skills/design-principles) | Creates and applies durable decision principles in PRINCIPLES.md so agents choose as the project owner would |
+| [empirical-research](skills/empirical-research) | Researches new ideas against principles and goals, checks assumptions with a small experiment, then recommends proceed, adapt, defer or reject |
 | [plan-and-stop](skills/plan-and-stop) | Plans a code change without making it: reproduces the bug, asks you closed questions, then writes a plan for another session to implement |
+| [project-goals](skills/project-goals) | Creates and applies measurable goals in GOALS.md to prioritize work and judge whether a change helped |
 
 ## Install
 
